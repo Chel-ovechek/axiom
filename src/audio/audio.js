@@ -1,5 +1,5 @@
 // audio.js - Мягкий процедурный синтезатор с компрессором и ASMR-фильтрацией
-class SoundFX {
+export class SoundFX {
   constructor() {
     this.ctx = null;
     this.master = null;
@@ -181,5 +181,5 @@ class SoundFX {
   }
 }
 
-const sfx = new SoundFX();
+export const sfx = new SoundFX();
 document.addEventListener('pointerdown', () => sfx.init(), { once: true });

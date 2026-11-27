@@ -24,11 +24,11 @@
     </div>
 
     <div class="top-actions">
-      <button class="btn story-btn" onclick="openStory()">📜 Бортжурнал</button>
-      <button class="btn market-btn" onclick="openShop()">🛒 Экзотика</button>
-      <button class="btn secondary" onclick="openCodex()">📖 Гримуар</button>
-      <button class="btn" id="btn-sound" onclick="toggleSound()">🔊 Звук: ВКЛ</button>
-      <button class="btn secondary" title="Сбросить прогресс" onclick="resetProgress()">♻️</button>
+      <button class="btn story-btn" data-action="open-story">📜 Бортжурнал</button>
+      <button class="btn market-btn" data-action="open-shop">🛒 Экзотика</button>
+      <button class="btn secondary" data-action="open-codex">📖 Гримуар</button>
+      <button class="btn" id="btn-sound" data-action="toggle-sound">🔊 Звук: ВКЛ</button>
+      <button class="btn secondary" title="Сбросить прогресс" data-action="reset-progress">♻️</button>
     </div>
   </header>
 
@@ -44,18 +44,18 @@
 
       <!-- Поиск по названию -->
       <div class="search-box">
-        <input type="text" id="elem-search" placeholder="🔍 Поиск вещества..." oninput="filterElements()">
+        <input type="text" id="elem-search" placeholder="🔍 Поиск вещества..." data-input-action="filter-elements">
       </div>
 
       <!-- Категории веществ -->
       <div class="filter-chips">
-        <button class="chip active" onclick="setCategoryFilter('all', this)">Все</button>
-        <button class="chip" onclick="setCategoryFilter('solids', this)">Твердые</button>
-        <button class="chip" onclick="setCategoryFilter('liquids', this)">Жидкости</button>
-        <button class="chip" onclick="setCategoryFilter('powders', this)">Сыпучие</button>
-        <button class="chip" onclick="setCategoryFilter('energy', this)">Энергия</button>
-        <button class="chip" onclick="setCategoryFilter('exotic', this)">Экзотика</button>
-        <button class="chip" onclick="setCategoryFilter('life', this)">Жизнь</button>
+        <button class="chip active" data-action="category-filter" data-value="all">Все</button>
+        <button class="chip" data-action="category-filter" data-value="solids">Твердые</button>
+        <button class="chip" data-action="category-filter" data-value="liquids">Жидкости</button>
+        <button class="chip" data-action="category-filter" data-value="powders">Сыпучие</button>
+        <button class="chip" data-action="category-filter" data-value="energy">Энергия</button>
+        <button class="chip" data-action="category-filter" data-value="exotic">Экзотика</button>
+        <button class="chip" data-action="category-filter" data-value="life">Жизнь</button>
       </div>
       
       <!-- Панель манипулятора -->
@@ -67,12 +67,12 @@
         <div class="brush-row">
           <label>Инструмент:</label>
           <div class="brush-modes">
-            <button class="btn-mode active" id="mode-circle" onclick="setBrushMode('circle')">Круг</button>
-            <button class="btn-mode" id="mode-spray" onclick="setBrushMode('spray')">Спрей</button>
-            <button class="btn-mode" id="mode-erase" onclick="setBrushMode('erase')">🧽 Ластик</button>
-            <button class="btn-mode" id="mode-pipette" onclick="setBrushMode('pipette')">🧪 Пипетка</button>
-            <button class="btn-mode" id="mode-vortex" onclick="setBrushMode('vortex')">🌀 Вихрь</button>
-            <button class="btn-mode laser-btn" id="mode-laser" onclick="setBrushMode('laser')">⚡ Лазер</button>
+            <button class="btn-mode active" id="mode-circle" data-action="brush-mode" data-value="circle">Круг</button>
+            <button class="btn-mode" id="mode-spray" data-action="brush-mode" data-value="spray">Спрей</button>
+            <button class="btn-mode" id="mode-erase" data-action="brush-mode" data-value="erase">🧽 Ластик</button>
+            <button class="btn-mode" id="mode-pipette" data-action="brush-mode" data-value="pipette">🧪 Пипетка</button>
+            <button class="btn-mode" id="mode-vortex" data-action="brush-mode" data-value="vortex">🌀 Вихрь</button>
+            <button class="btn-mode laser-btn" id="mode-laser" data-action="brush-mode" data-value="laser">⚡ Лазер</button>
           </div>
         </div>
       </div>
@@ -87,21 +87,21 @@
         <div class="injector">
           <label>Форсунка A:</label>
           <select id="injector-a-select"></select>
-          <button class="btn-toggle" id="btn-inj-a" onclick="toggleInjector('A')">Пуск</button>
+          <button class="btn-toggle" id="btn-inj-a" data-action="injector-toggle" data-value="A">Пуск</button>
         </div>
 
         <!-- Управление симуляцией -->
         <div style="display:flex; gap:4px;">
-          <button class="btn-tool active" id="spd-play" onclick="setSimSpeed(1)">▶</button>
-          <button class="btn-tool" id="spd-pause" onclick="setSimSpeed(0)">⏸</button>
-          <button class="btn-tool" id="spd-fast" onclick="setSimSpeed(2)">⏩</button>
-          <button class="btn-tool" id="spd-step" onclick="stepSimOnce()">⏭</button>
+          <button class="btn-tool active" id="spd-play" data-action="sim-speed" data-value="1">▶</button>
+          <button class="btn-tool" id="spd-pause" data-action="sim-speed" data-value="0">⏸</button>
+          <button class="btn-tool" id="spd-fast" data-action="sim-speed" data-value="2">⏩</button>
+          <button class="btn-tool" id="spd-step" data-action="sim-step">⏭</button>
         </div>
 
         <div class="injector">
           <label>Форсунка B:</label>
           <select id="injector-b-select"></select>
-          <button class="btn-toggle" id="btn-inj-b" onclick="toggleInjector('B')">Пуск</button>
+          <button class="btn-toggle" id="btn-inj-b" data-action="injector-toggle" data-value="B">Пуск</button>
         </div>
       </div>
 
@@ -117,21 +117,21 @@
 
       <!-- Инструменты камеры -->
       <div class="chamber-tools">
-        <button class="btn secondary" onclick="clearChamber()">💥 Очистить</button>
-        <button class="btn secondary" onclick="loadChamberPreset('flask')">🧱 Колба</button>
-        <button class="btn secondary" onclick="loadChamberPreset('utube')">🧪 U-Трубка</button>
-        <button class="btn secondary" onclick="loadChamberPreset('distill')">⚗️ Дистиллятор</button>
-        <button class="btn secondary" onclick="loadChamberPreset('garden')">🌱 Сад</button>
-        <button class="btn secondary" onclick="loadChamberPreset('forge')">🔨 Кузня</button>
-        <button class="btn-tool" id="btn-grav" onclick="toggleGravity()">🌌 Гравитация: 1G</button>
-        <button class="btn-tool" id="btn-thermal" onclick="toggleThermalVision()">🌡️ Тепловизор</button>
-        <button class="btn-tool" id="btn-valve" onclick="toggleDrain()">🚪 Люк-утилизатор</button>
+        <button class="btn secondary" data-action="clear-chamber">💥 Очистить</button>
+        <button class="btn secondary" data-action="load-preset" data-value="flask">🧱 Колба</button>
+        <button class="btn secondary" data-action="load-preset" data-value="utube">🧪 U-Трубка</button>
+        <button class="btn secondary" data-action="load-preset" data-value="distill">⚗️ Дистиллятор</button>
+        <button class="btn secondary" data-action="load-preset" data-value="garden">🌱 Сад</button>
+        <button class="btn secondary" data-action="load-preset" data-value="forge">🔨 Кузня</button>
+        <button class="btn-tool" id="btn-grav" data-action="toggle-gravity">🌌 Гравитация: 1G</button>
+        <button class="btn-tool" id="btn-thermal" data-action="toggle-thermal">🌡️ Тепловизор</button>
+        <button class="btn-tool" id="btn-valve" data-action="toggle-drain">🚪 Люк-утилизатор</button>
         
         <div class="bottom-plate-ctrl">
           <span>Плита:</span>
-          <button class="btn-plate active" id="plate-off" onclick="setBottomPlate('off')">Выкл</button>
-          <button class="btn-plate" id="plate-heat" onclick="setBottomPlate('heat')">🔥 Нагрев</button>
-          <button class="btn-plate" id="plate-cool" onclick="setBottomPlate('cool')">❄️ Мороз</button>
+          <button class="btn-plate active" id="plate-off" data-action="bottom-plate" data-value="off">Выкл</button>
+          <button class="btn-plate" id="plate-heat" data-action="bottom-plate" data-value="heat">🔥 Нагрев</button>
+          <button class="btn-plate" id="plate-cool" data-action="bottom-plate" data-value="cool">❄️ Мороз</button>
         </div>
       </div>
       <div class="eco-box"><span id="eco-line">🤖 0  👾 0</span><canvas id="eco-graph" width="240" height="34"></canvas></div>
@@ -144,10 +144,10 @@
       </div>
       
       <div class="qtabs">
-        <button class="btn-tool qtab active" data-tab="campaign" onclick="switchQuestTab('campaign')">📘 Кампания</button>
-        <button class="btn-tool qtab" data-tab="orders" onclick="switchQuestTab('orders')">📦 Заказы</button>
-        <button class="btn-tool qtab" data-tab="synthesis" onclick="switchQuestTab('synthesis')">Синтез</button>
-        <button class="btn-tool qtab" data-tab="engineering" onclick="switchQuestTab('engineering')">Инженерия</button>
+        <button class="btn-tool qtab active" data-tab="campaign" data-action="switch-quest-tab" data-value="campaign">📘 Кампания</button>
+        <button class="btn-tool qtab" data-tab="orders" data-action="switch-quest-tab" data-value="orders">📦 Заказы</button>
+        <button class="btn-tool qtab" data-tab="synthesis" data-action="switch-quest-tab" data-value="synthesis">Синтез</button>
+        <button class="btn-tool qtab" data-tab="engineering" data-action="switch-quest-tab" data-value="engineering">Инженерия</button>
       </div>
 
       <div class="quest-container" id="quest-list"></div>
@@ -160,7 +160,7 @@
     <div class="modal-window">
       <div class="modal-header">
         <h2>🛒 Магазин Экзотических Изотопов</h2>
-        <button class="close-btn" onclick="closeShop()">✕</button>
+        <button class="close-btn" data-action="close-shop">✕</button>
       </div>
       <div style="font-size:0.82rem; color:var(--text-muted); margin-bottom:12px;">
         Редкие и квантовые вещества. Покупаются за заработанные Квант-Кредиты (QC).
@@ -174,7 +174,7 @@
     <div class="modal-window">
       <div class="modal-header">
         <h2>📜 Архивы Станции «Аксиома-9»</h2>
-        <button class="close-btn" onclick="closeStory()">✕</button>
+        <button class="close-btn" data-action="close-story">✕</button>
       </div>
       <div id="story-list" style="overflow-y:auto;"></div>
     </div>
@@ -185,7 +185,7 @@
     <div class="modal-window">
       <div class="modal-header">
         <h2>📖 Научный Гримуар и Справочник Реакций</h2>
-        <button class="close-btn" onclick="closeCodex()">✕</button>
+        <button class="close-btn" data-action="close-codex">✕</button>
       </div>
       <div class="codex-body" id="codex-content"></div>
     </div>
@@ -194,17 +194,7 @@
   <div id="toasts"></div>
   <div class="hotkeys-hint">Пробел: пауза · E: ластик · P: пипетка · L: лазер · V: вихрь · T: тепловизор · [ ]: размер</div>
 
-  <!-- Порядок важен: сначала данные и движок, затем рендер, системы и main.js -->
-  <script src="src/data/elements.js"></script>
-  <script src="src/audio/audio.js"></script>
-  <script src="src/core/physics.js"></script>
-  <script src="src/data/content.js"></script>
-  <script src="src/data/quests.js"></script>
-  <script src="src/ui/render.js"></script>
-  <script src="src/systems/economy.js"></script>
-  <script src="src/systems/save.js"></script>
-  <script src="src/main.js"></script>
-  <script src="src/systems/systems.js"></script>
-  <script src="src/data/content2.js"></script>
+  <!-- Единая точка входа: загрузка зависимостей управляется ES-модулями. -->
+  <script type="module" src="src/main.js"></script>
 </body>
 </html>

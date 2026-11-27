@@ -1,7 +1,11 @@
-// render.js - пиксельный рендер со свечением (вынесен из main.js)
-const canvas = document.getElementById('sim-canvas');
-const ctx = canvas.getContext('2d');
-const W = 160, H = 160;
+// Пиксельный рендер со свечением и дополнительными визуальными слоями.
+import { TYPE, ELEMENTS } from '../data/elements.js';
+import { extPixel } from '../core/labPhysics.js';
+import { app } from '../core/runtime.js';
+
+export const canvas = document.getElementById('sim-canvas');
+export const ctx = canvas.getContext('2d');
+export const W = 160, H = 160;
 const imgData = ctx.createImageData(W, H);
 const pixelBuffer = new Uint32Array(imgData.data.buffer);
 const glowCanvas = document.createElement('canvas');
@@ -11,7 +15,9 @@ const glowData = gctx.createImageData(W, H);
 const glowBuf = new Uint32Array(glowData.data.buffer);
 
 let animTick = 0;
-let floatingTexts = [], beams = [];
+export const floatingTexts = [], beams = [];
+
+export function getAnimTick() { return animTick; }
 
 function fastHash(x, y) {
   let h = Math.imul(x, 374761393) + Math.imul(y, 668265263);
@@ -21,7 +27,7 @@ function fastHash(x, y) {
 const clamp = (v) => v < 0 ? 0 : v > 255 ? 255 : v | 0;
 const COL = []; Object.values(ELEMENTS).forEach(e => COL[e.id] = e.color);
 
-function render() {
+export function render(physics, thermalVision = false) {
   animTick++;
   glowBuf.fill(0);
   const g = physics.grid, L = physics.life, GL = physics.glow;
@@ -113,7 +119,7 @@ function render() {
         case TYPE.HUNTER: gl = [255, 30, 50]; break;
       }
 
-      if (t >= 50 && typeof extPixel === 'function') { const o = extPixel(t, x, y, i, h); if (o) { if (o.c) { r = o.c[0]; gg = o.c[1]; b = o.c[2]; } if (o.g) gl = o.g; } }
+      if (t >= 50) { const o = extPixel(t, x, y, i, h, physics, animTick); if (o) { if (o.c) { r = o.c[0]; gg = o.c[1]; b = o.c[2]; } if (o.g) gl = o.g; } }
       if (topFree && ELEMENTS[t].state !== 'gas' && ELEMENTS[t].state !== 'energy' && t !== TYPE.WATER) { r += 20; gg += 20; b += 20; }
       if (a < 255) { const k = a / 255; r = r * k + 7 * (1 - k); gg = gg * k + 6 * (1 - k); b = b * k + 14 * (1 - k); }
       pixelBuffer[i] = (255 << 24) | (clamp(b) << 16) | (clamp(gg) << 8) | clamp(r);
@@ -154,4 +160,6 @@ function render() {
     }
     ctx.restore();
   }
+
+  app.renderOverlay?.(ctx, animTick);
 }

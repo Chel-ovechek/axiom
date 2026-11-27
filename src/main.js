@@ -1,3 +1,21 @@
+import { TYPE, ELEMENTS } from './data/elements.js';
+import { QUESTS_DATA, STORY_LOGS, RANKS } from './data/quests.js';
+import { sfx } from './audio/audio.js';
+import { LabPhysics } from './core/labPhysics.js';
+import { app } from './core/runtime.js';
+import { canvas, W, H, render, floatingTexts, beams, getAnimTick } from './ui/render.js';
+import { economy, earn, getRank, economyTick, setLastRank } from './systems/economy.js';
+import { saveGame, loadGame, resetProgress, saveState } from './systems/save.js';
+import {
+  snapshot, renderCampaign, renderOrders, orderDeliver, rerollOrder,
+  axiomSay, axiomOnUnlock, systemsTick, systemsSave, systemsLoad, ORDER_EXCL
+} from './systems/systems.js';
+import { renderBlueprints, selectBP, buyBPHint, drawBlueprintOverlay } from './systems/blueprints.js';
+import { openAch } from './systems/achievements.js';
+import {
+  initContentExtras, contentTick, openJournal, closeExt, buyRxHint, saveSlot, loadSlot
+} from './systems/contentExtras.js';
+
 // main.js - bootstrap: создание движка, игровой цикл, ввод, палитра, модальные окна
 // Рендер вынесен в ui/render.js, экономика - в systems/economy.js, сохранения - в systems/save.js
 let selectedElement = TYPE.SAND, brushRadius = 2, brushMode = 'circle';
@@ -5,17 +23,17 @@ let isMouseDown = false, lastPt = null;
 let currentQuestTab = 'campaign', simSpeed = 1, thermalVision = false;
 let categoryFilter = 'all', searchQuery = '';
 let injectorA = false, injectorB = false;
-let questDirty = true, lastRank = 0, overheatFired = false;
+let questDirty = true, overheatFired = false;
 const openHints = new Set();
 
-const physics = new (typeof LabPhysics !== 'undefined' ? LabPhysics : PhysicsEngine)(W, H, {
+const physics = new LabPhysics(W, H, {
   onDiscovery: (type) => {
     const el = ELEMENTS[type];
     if (el && !el.unlocked) {
       el.unlocked = true;
       sfx.discoveryFanfare();
       showUnlockBanner(el);
-      if (typeof axiomOnUnlock === 'function') axiomOnUnlock(type);
+      axiomOnUnlock(type);
       renderPalette(); populateInjectors(); evaluateQuests(); updateStats(); saveGame();
     }
   },
@@ -23,12 +41,12 @@ const physics = new (typeof LabPhysics !== 'undefined' ? LabPhysics : PhysicsEng
   onRecycle: (type) => {
     const el = ELEMENTS[type];
     const base = el.value ?? (el.marketPrice ? el.marketPrice / 250 : el.formula ? 0.4 : 0.07);
-    const d = demand[type] ?? 1;
-    demand[type] = Math.max(0.01, d - 0.02);
-    coinFrac += base * d;
-    recycleBatch++;
+    const d = economy.demand[type] ?? 1;
+    economy.demand[type] = Math.max(0.01, d - 0.02);
+    economy.coinFrac += base * d;
+    economy.recycleBatch++;
     checkChallengeEvent('sold', 1);
-    if (typeof orderDeliver === 'function') orderDeliver(type);
+    orderDeliver(type);
   },
   onChallengeEvent: (type, amt) => checkChallengeEvent(type, amt)
 });
@@ -73,18 +91,19 @@ function tick() {
   const heatEl = document.getElementById('stat-heat');
   if (heatEl) { heatEl.innerText = `${heat.toFixed(1)} °C`; heatEl.parentElement.classList.toggle('danger', heat > 700); }
   document.getElementById('viewport-box').style.borderColor = heat > 700 ? '#ff4757' : heat < 0 ? '#4aa8ff' : '#1a223a';
-  if (heat >= 1000 && !overheatFired) { overheatFired = true; checkChallengeEvent('overheat', 1); toast('🔥 Ядро перегрето: 1000 °C!', 'red'); if (typeof axiomSay === 'function') axiomSay('Ядро перегрето! Рекомендую охлаждение. Или фейерверк, как хотите.', true); }
+  if (heat >= 1000 && !overheatFired) { overheatFired = true; checkChallengeEvent('overheat', 1); toast('🔥 Ядро перегрето: 1000 °C!', 'red'); axiomSay('Ядро перегрето! Рекомендую охлаждение. Или фейерверк, как хотите.', true); }
   if (heat < 600) overheatFired = false;
 
-  if (typeof systemsTick === 'function') systemsTick();
-  if (questDirty && animTick % 15 === 0) { renderQuests(); questDirty = false; }
+  systemsTick();
+  contentTick();
+  if (questDirty && getAnimTick() % 15 === 0) { renderQuests(); questDirty = false; }
 }
 
 function gameLoop(now) {
   acc += Math.min(100, now - lastTime); lastTime = now;
   let n = 0;
   while (acc >= STEP_MS && n++ < 4) { tick(); acc -= STEP_MS; }
-  render();
+  render(physics, thermalVision);
   requestAnimationFrame(gameLoop);
 }
 
@@ -179,7 +198,7 @@ function updateScanner(e) {
   let extra = '';
   if (t !== TYPE.EMPTY && t !== TYPE.WALL && mat.unlocked) {
     const el = mat, v = el.value ?? (el.marketPrice ? el.marketPrice / 250 : el.formula ? 0.4 : 0.07);
-    extra = ` | цена ~${(v * (demand[t] ?? 1)).toFixed(2)} QC`;
+    extra = ` | цена ~${(v * (economy.demand[t] ?? 1)).toFixed(2)} QC`;
   }
   hud.innerText = `[${cx}, ${cy}] ${mat.name} (${mat.state.toUpperCase()})${extra}`;
 }
@@ -311,8 +330,9 @@ function renderQuests() {
   const box = document.getElementById('quest-list');
   if (!box) return;
   box.innerHTML = '';
-  if (currentQuestTab === 'campaign') { if (typeof renderCampaign === 'function') renderCampaign(box); return; }
-  if (currentQuestTab === 'orders') { if (typeof renderOrders === 'function') renderOrders(box); return; }
+  if (currentQuestTab === 'campaign') { renderCampaign(box); return; }
+  if (currentQuestTab === 'orders') { renderOrders(box); return; }
+  if (currentQuestTab === 'blueprints') { renderBlueprints(box); return; }
   const tabQ = QUESTS_DATA.filter(q => q.category === currentQuestTab);
   const doneCnt = tabQ.filter(q => q.done).length;
   const head = document.createElement('div');
@@ -338,7 +358,7 @@ function renderQuests() {
       <div class="quest-reward">+${q.rewardQC} QC</div>
       ${need}
       <div class="quest-hint-text" style="display:${openHints.has(q.id) ? 'block' : 'none'}">💡 ${q.hint}</div>
-      ${!q.done && !locked ? `<button type="button" class="btn-tool" onclick="toggleQuestHint('${q.id}')">💡 Подсказка</button>` : ''}`;
+      ${!q.done && !locked ? `<button type="button" class="btn-tool" data-action="toggle-quest-hint" data-id="${q.id}">💡 Подсказка</button>` : ''}`;
     box.appendChild(card);
   });
 }
@@ -364,7 +384,7 @@ function completeQuest(q) {
 }
 
 function checkChallengeEvent(eventType, amount = 1) {
-  gstat.events[eventType] = (gstat.events[eventType] || 0) + amount;
+  saveState.gstat.events[eventType] = (saveState.gstat.events[eventType] || 0) + amount;
   QUESTS_DATA.forEach(q => {
     if (q.done || q.eventType !== eventType) return;
     q.current = (q.current || 0) + amount;
@@ -377,7 +397,7 @@ function updateStats() {
   const total = Object.keys(ELEMENTS).length - 1;
   const open = Object.values(ELEMENTS).filter(e => e.unlocked && e.id !== TYPE.EMPTY).length;
   document.getElementById('stat-elements').innerText = `${open} / ${total}`;
-  document.getElementById('stat-coins').innerText = `${coins}`;
+  document.getElementById('stat-coins').innerText = `${economy.coins}`;
   const r = getRank();
   document.getElementById('stat-rank').innerText = RANKS[r.idx].name;
   document.getElementById('xp-fill').style.width = `${Math.round(r.pct * 100)}%`;
@@ -394,7 +414,7 @@ function openShop() {
     card.innerHTML = `
       <div style="display:flex; align-items:center; gap:8px; font-weight:bold;"><span style="font-size:1.4rem;">${el.icon}</span><span>${el.name}</span></div>
       <div style="font-size:0.72rem; color:var(--text-muted);">${el.desc}</div>
-      <button class="shop-buy-btn" ${el.unlocked || coins < el.marketPrice ? 'disabled' : ''} onclick="buyElement(${el.id})">
+      <button class="shop-buy-btn" ${el.unlocked || economy.coins < el.marketPrice ? 'disabled' : ''} data-action="buy-element" data-id="${el.id}">
         <span>${el.unlocked ? 'Куплено ✓' : 'Купить'}</span><span>${el.marketPrice} QC</span>
       </button>`;
     grid.appendChild(card);
@@ -405,8 +425,8 @@ function closeShop() { document.getElementById('shop-modal').classList.add('hidd
 
 function buyElement(id) {
   const el = ELEMENTS[id];
-  if (coins >= el.marketPrice && !el.unlocked) {
-    coins -= el.marketPrice;
+  if (economy.coins >= el.marketPrice && !el.unlocked) {
+    economy.coins -= el.marketPrice;
     el.unlocked = true;
     sfx.coin();
     renderPalette(); populateInjectors(); evaluateQuests(); updateStats(); saveGame();
@@ -433,9 +453,9 @@ function closeCodex() { document.getElementById('codex-modal').classList.add('hi
 
 function openStory() {
   const list = document.getElementById('story-list');
-  list.innerHTML = `<div class="quest-summary">Заработано за всё время: ${totalEarned} QC</div>`;
+  list.innerHTML = `<div class="quest-summary">Заработано за всё время: ${economy.totalEarned} QC</div>`;
   STORY_LOGS.forEach(log => {
-    const open = totalEarned >= log.reqQC;
+    const open = economy.totalEarned >= log.reqQC;
     const card = document.createElement('div');
     card.className = 'story-log-card';
     card.innerHTML = `
@@ -452,10 +472,94 @@ document.getElementById('brush-slider').addEventListener('input', (e) => {
   document.getElementById('brush-display').innerText = `${brushRadius}px`;
 });
 
-// ---------- Запуск ----------
+// Один делегированный обработчик обслуживает статическую и динамически создаваемую разметку.
+const clickActions = {
+  'open-story': () => openStory(),
+  'open-shop': () => openShop(),
+  'open-codex': () => openCodex(),
+  'toggle-sound': () => toggleSound(),
+  'reset-progress': () => resetProgress(),
+  'category-filter': (button) => setCategoryFilter(button.dataset.value, button),
+  'filter-tech': (button) => setCategoryFilter('tech', button),
+  'brush-mode': (button) => setBrushMode(button.dataset.value),
+  'injector-toggle': (button) => toggleInjector(button.dataset.value),
+  'sim-speed': (button) => setSimSpeed(Number(button.dataset.value)),
+  'sim-step': () => stepSimOnce(),
+  'clear-chamber': () => clearChamber(),
+  'load-preset': (button) => loadChamberPreset(button.dataset.value),
+  'toggle-gravity': () => toggleGravity(),
+  'toggle-thermal': () => toggleThermalVision(),
+  'toggle-drain': () => toggleDrain(),
+  'bottom-plate': (button) => setBottomPlate(button.dataset.value),
+  'switch-quest-tab': (button) => switchQuestTab(button.dataset.value),
+  'close-shop': () => closeShop(),
+  'close-story': () => closeStory(),
+  'close-codex': () => closeCodex(),
+  'toggle-quest-hint': (button) => toggleQuestHint(button.dataset.id),
+  'buy-element': (button) => buyElement(Number(button.dataset.id)),
+  'reroll-order': (button) => rerollOrder(Number(button.dataset.index)),
+  'select-blueprint': (button) => selectBP(button.dataset.id),
+  'buy-bp-hint': (button) => buyBPHint(button.dataset.id),
+  'open-journal': () => openJournal(),
+  'open-achievements': () => openAch(),
+  'close-ext': () => closeExt(),
+  'buy-reaction-hint': (button) => buyRxHint(Number(button.dataset.id)),
+  'save-slot': () => saveSlot(),
+  'load-slot': () => loadSlot()
+};
+
+document.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-action]');
+  if (!button || button.disabled) return;
+  const action = clickActions[button.dataset.action];
+  if (!action) return;
+  event.preventDefault();
+  action(button, event);
+});
+
+document.addEventListener('input', (event) => {
+  if (event.target.dataset.inputAction === 'filter-elements') filterElements();
+});
+
+// Связываем модули через явный контейнер зависимостей.
+Object.assign(app, {
+  physics, W, H,
+  toast,
+  updateStats,
+  saveGame,
+  systemsSave,
+  systemsLoad,
+  orderDeliver,
+  axiomSay,
+  axiomOnUnlock,
+  checkChallengeEvent,
+  renderQuests,
+  snapshot,
+  evaluateQuests,
+  populateInjectors,
+  renderPalette,
+  orderExclusions: ORDER_EXCL,
+  getSimSpeed: () => simSpeed,
+  markQuestDirty: () => { questDirty = true; }
+});
+app.renderOverlay = drawBlueprintOverlay;
+
+// Дополнительные контракты добавляются до загрузки сохранения,
+// чтобы их прогресс тоже восстановился.
+initContentExtras();
 physics.init();
 loadGame();
-lastRank = getRank().idx;
+systemsLoad(saveState.pendingSys);
+setLastRank(getRank().idx);
+
 document.getElementById('btn-sound').innerText = `🔊 Звук: ${sfx.enabled ? 'ВКЛ' : 'ВЫКЛ'}`;
-renderPalette(); populateInjectors(); evaluateQuests(); renderQuests(); updateStats();
+renderPalette();
+populateInjectors();
+evaluateQuests();
+renderQuests();
+updateStats();
+axiomSay(
+  'Системы в норме. Я АКСИОМА, ИИ станции. Начнём с первой главы: загляните во вкладку «Кампания».',
+  true
+);
 requestAnimationFrame(gameLoop);

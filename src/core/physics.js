@@ -1,9 +1,12 @@
-// physics.js v2 - клеточный автомат: проводники с зарядом (как Wireworld), горение, новые вещества
-const CONDUCTORS = new Set([TYPE.COPPER, TYPE.METAL, TYPE.MERCURY, TYPE.WATER, TYPE.CRYSTAL, TYPE.BRINE, TYPE.GOLD]);
-const N4 = [[0, 1], [0, -1], [1, 0], [-1, 0]];
-const N8 = [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, -1], [1, -1], [-1, 1]];
+import { TYPE, ELEMENTS } from '../data/elements.js';
+import { sfx } from '../audio/audio.js';
 
-class PhysicsEngine {
+// physics.js v2 - клеточный автомат: проводники с зарядом (как Wireworld), горение, новые вещества
+export const CONDUCTORS = new Set([TYPE.COPPER, TYPE.METAL, TYPE.MERCURY, TYPE.WATER, TYPE.CRYSTAL, TYPE.BRINE, TYPE.GOLD]);
+export const N4 = [[0, 1], [0, -1], [1, 0], [-1, 0]];
+export const N8 = [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, -1], [1, -1], [-1, 1]];
+
+export class PhysicsEngine {
   constructor(w, h, events) {
     this.w = w; this.h = h; this.events = events;
     const n = w * h;
@@ -710,3 +713,4 @@ class PhysicsEngine {
     for (const [dx, dy] of N8) cb(x + dx, y + dy, this.get(x + dx, y + dy));
   }
 }
+
