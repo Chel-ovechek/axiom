@@ -9,37 +9,34 @@
 <body>
 
   <!-- Верхняя строка HUD -->
-  <header>
-    <div class="logo">⚛️ АКСИОМА</div>
-    
-    <div class="hud-stats">
-      <div class="rank-box"><span id="stat-rank">Стажёр</span><div class="xp-bar"><div id="xp-fill"></div></div></div>
-      <div class="wallet-badge">
-        <span>Баланс:</span> <b id="stat-coins">150</b> <span class="qc-currency">QC</span>
-      </div>
-      <div class="reactor-heat-bar">
-        <span>Ядро:</span> <span class="heat-val" id="stat-heat">22.0 °C</span>
-      </div>
-      <span>Открыто: <b id="stat-elements">0 / 0</b></span>
+  <header class="topbar">
+    <div class="brand-block">
+      <div class="logo">⚛️ АКСИОМА</div>
+      <span class="station-label">Квантовая лаборатория</span>
     </div>
 
-    <div class="top-actions">
-      <button class="btn story-btn" data-action="open-story">📜 Бортжурнал</button>
-      <button class="btn market-btn" data-action="open-shop">🛒 Экзотика</button>
-      <button class="btn secondary" data-action="open-codex">📖 Гримуар</button>
-      <button class="btn" id="btn-sound" data-action="toggle-sound">🔊 Звук: ВКЛ</button>
-      <button class="btn secondary" title="Сбросить прогресс" data-action="reset-progress">♻️</button>
+    <div class="hud-stats" aria-label="Состояние лаборатории">
+      <div class="rank-box"><span id="stat-rank">Стажёр</span><div class="xp-bar"><div id="xp-fill"></div></div></div>
+      <div class="wallet-badge"><span>Баланс</span> <b id="stat-coins">150</b> <span class="qc-currency">QC</span></div>
+      <div class="reactor-heat-bar"><span>Ядро</span> <span class="heat-val" id="stat-heat">22.0 °C</span></div>
+      <span class="elements-counter">Открыто: <b id="stat-elements">0 / 0</b></span>
     </div>
+
+    <nav class="top-actions" aria-label="Основная навигация">
+      <button class="btn secondary header-nav-btn" id="btn-materials" data-action="toggle-materials" aria-controls="materials-panel" aria-expanded="true">🧪 Материалы</button>
+      <button class="btn secondary header-nav-btn" id="btn-quests" data-action="toggle-quests" aria-controls="quest-panel" aria-expanded="false">📋 Задачи</button>
+      <button class="btn header-menu-btn" data-action="open-menu">☰ Меню</button>
+    </nav>
   </header>
 
   <!-- Главная рабочая область -->
-  <main class="workspace">
+  <main class="workspace" id="workspace">
     
     <!-- Панель материалов (слева) -->
-    <aside class="panel">
+    <aside class="panel materials-panel" id="materials-panel" aria-label="Материалы и инструменты">
       <div class="panel-header">
         <span>Материалы</span>
-        <span id="brush-display">2px</span>
+        <span class="panel-header-meta"><span id="brush-display">2px</span><button class="panel-close" data-action="toggle-materials" aria-label="Закрыть материалы">✕</button></span>
       </div>
 
       <!-- Поиск по названию -->
@@ -58,8 +55,9 @@
         <button class="chip" data-action="category-filter" data-value="life">Жизнь</button>
       </div>
       
-      <!-- Панель манипулятора -->
-      <div class="brush-panel">
+      <details class="tool-details">
+        <summary>Инструменты рисования</summary>
+        <div class="brush-panel">
         <div class="brush-row">
           <label>Калибр:</label>
           <input type="range" id="brush-slider" min="1" max="6" value="2">
@@ -75,7 +73,8 @@
             <button class="btn-mode laser-btn" id="mode-laser" data-action="brush-mode" data-value="laser">⚡ Лазер</button>
           </div>
         </div>
-      </div>
+        </div>
+      </details>
 
       <div class="elements-grid" id="elements-palette"></div>
     </aside>
@@ -92,10 +91,11 @@
 
         <!-- Управление симуляцией -->
         <div style="display:flex; gap:4px;">
-          <button class="btn-tool active" id="spd-play" data-action="sim-speed" data-value="1">▶</button>
-          <button class="btn-tool" id="spd-pause" data-action="sim-speed" data-value="0">⏸</button>
-          <button class="btn-tool" id="spd-fast" data-action="sim-speed" data-value="2">⏩</button>
-          <button class="btn-tool" id="spd-step" data-action="sim-step">⏭</button>
+          <button class="btn-tool" id="spd-slow" data-action="sim-speed" data-value="0.5" title="Половинная скорость">0.5×</button>
+          <button class="btn-tool active" id="spd-play" data-action="sim-speed" data-value="1" title="Обычная скорость">1×</button>
+          <button class="btn-tool" id="spd-pause" data-action="sim-speed" data-value="0" title="Пауза">Ⅱ</button>
+          <button class="btn-tool" id="spd-fast" data-action="sim-speed" data-value="2" title="Ускорение">2×</button>
+          <button class="btn-tool" id="spd-step" data-action="sim-step" title="Один шаг">⏭</button>
         </div>
 
         <div class="injector">
@@ -115,32 +115,43 @@
         <div id="unlock-banner" class="banner hidden"></div>
       </div>
 
-      <!-- Инструменты камеры -->
-      <div class="chamber-tools">
-        <button class="btn secondary" data-action="clear-chamber">💥 Очистить</button>
-        <button class="btn secondary" data-action="load-preset" data-value="flask">🧱 Колба</button>
-        <button class="btn secondary" data-action="load-preset" data-value="utube">🧪 U-Трубка</button>
-        <button class="btn secondary" data-action="load-preset" data-value="distill">⚗️ Дистиллятор</button>
-        <button class="btn secondary" data-action="load-preset" data-value="garden">🌱 Сад</button>
-        <button class="btn secondary" data-action="load-preset" data-value="forge">🔨 Кузня</button>
-        <button class="btn-tool" id="btn-grav" data-action="toggle-gravity">🌌 Гравитация: 1G</button>
-        <button class="btn-tool" id="btn-thermal" data-action="toggle-thermal">🌡️ Тепловизор</button>
-        <button class="btn-tool" id="btn-valve" data-action="toggle-drain">🚪 Люк-утилизатор</button>
-        
-        <div class="bottom-plate-ctrl">
-          <span>Плита:</span>
-          <button class="btn-plate active" id="plate-off" data-action="bottom-plate" data-value="off">Выкл</button>
-          <button class="btn-plate" id="plate-heat" data-action="bottom-plate" data-value="heat">🔥 Нагрев</button>
-          <button class="btn-plate" id="plate-cool" data-action="bottom-plate" data-value="cool">❄️ Мороз</button>
-        </div>
+      <!-- Основное действие + дополнительные настройки камеры -->
+      <div class="chamber-toolbar">
+        <button class="btn secondary clear-btn" data-action="clear-chamber">⌫ Очистить камеру</button>
+        <details class="advanced-controls">
+          <summary>Пресеты и физика</summary>
+          <div class="chamber-tools">
+            <div class="control-group">
+              <span class="control-group-label">Формы</span>
+              <button class="btn secondary" data-action="load-preset" data-value="flask">Колба</button>
+              <button class="btn secondary" data-action="load-preset" data-value="utube">U-трубка</button>
+              <button class="btn secondary" data-action="load-preset" data-value="distill">Дистиллятор</button>
+              <button class="btn secondary" data-action="load-preset" data-value="garden">Сад</button>
+              <button class="btn secondary" data-action="load-preset" data-value="forge">Кузня</button>
+            </div>
+            <div class="control-group">
+              <span class="control-group-label">Физика</span>
+              <button class="btn-tool" id="btn-grav" data-action="toggle-gravity">🌌 Гравитация: 1G</button>
+              <button class="btn-tool" id="btn-thermal" data-action="toggle-thermal">🌡️ Тепловизор</button>
+              <button class="btn-tool" id="btn-valve" data-action="toggle-drain">🚪 Люк-утилизатор</button>
+            </div>
+            <div class="bottom-plate-ctrl">
+              <span>Плита</span>
+              <button class="btn-plate active" id="plate-off" data-action="bottom-plate" data-value="off">Выкл.</button>
+              <button class="btn-plate" id="plate-heat" data-action="bottom-plate" data-value="heat">🔥 Нагрев</button>
+              <button class="btn-plate" id="plate-cool" data-action="bottom-plate" data-value="cool">❄️ Охлаждение</button>
+            </div>
+          </div>
+        </details>
       </div>
       <div class="eco-box"><span id="eco-line">🤖 0  👾 0</span><canvas id="eco-graph" width="240" height="34"></canvas></div>
     </section>
 
     <!-- Контракты (справа) -->
-    <aside class="panel">
+    <aside class="panel quest-panel" id="quest-panel" aria-label="Задачи лаборатории" aria-hidden="true">
       <div class="panel-header">
-        <span>Контракты Лаборатории</span>
+        <span>Задачи лаборатории</span>
+        <button class="panel-close" data-action="toggle-quests" aria-label="Закрыть задачи">✕</button>
       </div>
       
       <div class="qtabs">
@@ -154,6 +165,60 @@
     </aside>
 
   </main>
+
+  <!-- Главное меню и настройки -->
+  <div class="modal-overlay hidden" id="menu-modal" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+    <div class="modal-window menu-window">
+      <div class="modal-header">
+        <div>
+          <h2 id="menu-title">☰ Меню станции</h2>
+          <p class="menu-subtitle">Управление лабораторией и параметры игры</p>
+        </div>
+        <button class="close-btn" data-action="close-menu" aria-label="Закрыть меню">✕</button>
+      </div>
+
+      <section class="menu-section">
+        <h3>Разделы станции</h3>
+        <div class="menu-grid">
+          <button class="menu-tile" data-action="menu-open-story"><span>📜</span><b>Бортжурнал</b><small>История станции</small></button>
+          <button class="menu-tile" data-action="menu-open-shop"><span>🛒</span><b>Магазин</b><small>Редкие вещества</small></button>
+          <button class="menu-tile" data-action="menu-open-codex"><span>📖</span><b>Справочник</b><small>Элементы и реакции</small></button>
+          <button class="menu-tile" data-action="menu-open-journal"><span>🧬</span><b>Журнал реакций</b><small>Открытые открытия</small></button>
+          <button class="menu-tile" data-action="menu-open-achievements"><span>🏅</span><b>Достижения</b><small>Награды и прогресс</small></button>
+        </div>
+      </section>
+
+      <section class="menu-section settings-section">
+        <div class="settings-heading">
+          <div><h3>Настройки</h3><p>Визуальные эффекты и темп симуляции</p></div>
+          <span class="settings-saved" id="settings-saved">Автосохранение</span>
+        </div>
+        <div class="settings-list">
+          <label class="setting-row" for="setting-soft-textures">
+            <span><b>Мягкие текстуры</b><small>Снижает контраст и резкость цветов частиц</small></span>
+            <input type="checkbox" id="setting-soft-textures" data-setting="softTextures" checked>
+          </label>
+          <label class="setting-row" for="setting-soft-physics">
+            <span><b>Спокойный темп</b><small>Частицы и реакции обновляются чуть реже</small></span>
+            <input type="checkbox" id="setting-soft-physics" data-setting="softPhysics" checked>
+          </label>
+          <label class="setting-row" for="setting-reduced-motion">
+            <span><b>Уменьшить анимацию</b><small>Ослабляет пульсацию и мерцание эффектов</small></span>
+            <input type="checkbox" id="setting-reduced-motion" data-setting="reducedMotion">
+          </label>
+          <label class="setting-range" for="setting-glow">
+            <span><b>Свечение</b><small>Интенсивность светящихся частиц</small></span>
+            <span class="range-value"><output id="setting-glow-value">34%</output><input type="range" id="setting-glow" min="0" max="70" step="5" value="35" data-setting="glow"></span>
+          </label>
+        </div>
+      </section>
+
+      <div class="menu-footer">
+        <button class="btn secondary" data-action="toggle-sound" id="menu-sound-btn">🔊 Звук: ВКЛ</button>
+        <button class="btn danger-btn" data-action="reset-progress">Сбросить прогресс</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Модалка: Магазин Экзотики -->
   <div class="modal-overlay hidden" id="shop-modal">
@@ -191,8 +256,9 @@
     </div>
   </div>
 
+  <div class="drawer-backdrop" id="drawer-backdrop" data-action="close-drawers" aria-hidden="true"></div>
   <div id="toasts"></div>
-  <div class="hotkeys-hint">Пробел: пауза · E: ластик · P: пипетка · L: лазер · V: вихрь · T: тепловизор · [ ]: размер</div>
+  <div class="hotkeys-hint">Пробел: пауза · E: ластик · P: пипетка · L: лазер · V: вихрь · T: тепловизор · [ ]: размер · Esc: закрыть панель</div>
 
   <!-- Единая точка входа: загрузка зависимостей управляется ES-модулями. -->
   <script type="module" src="src/main.js"></script>

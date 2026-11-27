@@ -12,6 +12,7 @@ import {
 } from './systems/systems.js';
 import { renderBlueprints, selectBP, buyBPHint, drawBlueprintOverlay } from './systems/blueprints.js';
 import { openAch } from './systems/achievements.js';
+import { preferences, loadPreferences, updatePreference } from './ui/preferences.js';
 import {
   initContentExtras, contentTick, openJournal, closeExt, buyRxHint, saveSlot, loadSlot
 } from './systems/contentExtras.js';
@@ -20,7 +21,7 @@ import {
 // Рендер вынесен в ui/render.js, экономика - в systems/economy.js, сохранения - в systems/save.js
 let selectedElement = TYPE.SAND, brushRadius = 2, brushMode = 'circle';
 let isMouseDown = false, lastPt = null;
-let currentQuestTab = 'campaign', simSpeed = 1, thermalVision = false;
+let currentQuestTab = 'campaign', simSpeed = 1, simStepCarry = 0, thermalVision = false;
 let categoryFilter = 'all', searchQuery = '';
 let injectorA = false, injectorB = false;
 let questDirty = true, overheatFired = false;
@@ -79,10 +80,17 @@ const STEP_MS = 1000 / 60;
 
 function tick() {
   if (simSpeed > 0) {
-    const y = physics.gravityReversed ? H - 5 : 4;
-    if (injectorA) { const v = Number(document.getElementById('injector-a-select').value); if (v) { physics.set(45, y, v); physics.set(46, y, v); } }
-    if (injectorB) { const v = Number(document.getElementById('injector-b-select').value); if (v) { physics.set(115, y, v); physics.set(116, y, v); } }
-    for (let s = 0; s < simSpeed; s++) physics.step();
+    // Дробный накопитель позволяет задавать спокойный темп без изменения правил реакций.
+    simStepCarry += simSpeed * (preferences.softPhysics ? 0.82 : 1);
+    while (simStepCarry >= 1) {
+      const y = physics.gravityReversed ? H - 5 : 4;
+      if (injectorA) { const v = Number(document.getElementById('injector-a-select').value); if (v) { physics.set(45, y, v); physics.set(46, y, v); } }
+      if (injectorB) { const v = Number(document.getElementById('injector-b-select').value); if (v) { physics.set(115, y, v); physics.set(116, y, v); } }
+      physics.step();
+      simStepCarry -= 1;
+    }
+  } else {
+    simStepCarry = 0;
   }
 
   economyTick();
@@ -167,6 +175,7 @@ window.addEventListener('touchend', () => { isMouseDown = false; lastPt = null; 
 canvas.addEventListener('touchmove', (e) => { e.preventDefault(); if (isMouseDown) applyBrush(e); }, { passive: false });
 
 window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { closeMenu(); closeDrawers(); return; }
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
   const k = e.key.toLowerCase();
   if (k === ' ') { e.preventDefault(); setSimSpeed(simSpeed === 0 ? 1 : 0); }
@@ -284,6 +293,8 @@ function loadChamberPreset(type) {
 // ---------- Управление временем / инструменты ----------
 function setSimSpeed(spd) {
   simSpeed = spd;
+  simStepCarry = 0;
+  document.getElementById('spd-slow').classList.toggle('active', spd === 0.5);
   document.getElementById('spd-play').classList.toggle('active', spd === 1);
   document.getElementById('spd-pause').classList.toggle('active', spd === 0);
   document.getElementById('spd-fast').classList.toggle('active', spd === 2);
@@ -315,7 +326,9 @@ function toggleInjector(id) {
 }
 function toggleSound() {
   sfx.enabled = !sfx.enabled;
-  document.getElementById('btn-sound').innerText = `🔊 Звук: ${sfx.enabled ? 'ВКЛ' : 'ВЫКЛ'}`;
+  const label = `🔊 Звук: ${sfx.enabled ? 'ВКЛ' : 'ВЫКЛ'}`;
+  const menuButton = document.getElementById('menu-sound-btn');
+  if (menuButton) menuButton.innerText = label;
 }
 function clearChamber() { physics.init(); }
 
@@ -403,6 +416,74 @@ function updateStats() {
   document.getElementById('xp-fill').style.width = `${Math.round(r.pct * 100)}%`;
 }
 
+// ---------- Панели интерфейса и главное меню ----------
+function openMenu() {
+  closeDrawers(false);
+  const modal = document.getElementById('menu-modal');
+  modal.classList.remove('hidden');
+  syncSettingsControls();
+  document.getElementById('menu-sound-btn').innerText = `🔊 Звук: ${sfx.enabled ? 'ВКЛ' : 'ВЫКЛ'}`;
+}
+function closeMenu() { document.getElementById('menu-modal').classList.add('hidden'); }
+
+function toggleMaterials() {
+  const panel = document.getElementById('materials-panel');
+  const workspace = document.getElementById('workspace');
+  if (window.matchMedia('(max-width: 980px)').matches) {
+    panel.classList.toggle('is-open');
+    document.getElementById('btn-materials').setAttribute('aria-expanded', String(panel.classList.contains('is-open')));
+  } else {
+    workspace.classList.toggle('materials-collapsed');
+    document.getElementById('btn-materials').setAttribute('aria-expanded', String(!workspace.classList.contains('materials-collapsed')));
+  }
+  updateDrawerBackdrop();
+}
+function toggleQuests() {
+  const panel = document.getElementById('quest-panel');
+  panel.classList.toggle('is-open');
+  const opened = panel.classList.contains('is-open');
+  panel.setAttribute('aria-hidden', String(!opened));
+  document.getElementById('btn-quests').setAttribute('aria-expanded', String(opened));
+  updateDrawerBackdrop();
+}
+function closeDrawers(restoreMaterials = true) {
+  const materials = document.getElementById('materials-panel');
+  const quests = document.getElementById('quest-panel');
+  materials.classList.remove('is-open');
+  if (restoreMaterials) document.getElementById('workspace').classList.remove('materials-collapsed');
+  quests.classList.remove('is-open');
+  quests.setAttribute('aria-hidden', 'true');
+  document.getElementById('btn-materials').setAttribute('aria-expanded', 'true');
+  document.getElementById('btn-quests').setAttribute('aria-expanded', 'false');
+  updateDrawerBackdrop();
+}
+function updateDrawerBackdrop() {
+  const mobile = window.matchMedia('(max-width: 980px)').matches;
+  const materialsOpen = mobile
+    ? document.getElementById('materials-panel').classList.contains('is-open')
+    : !document.getElementById('workspace').classList.contains('materials-collapsed');
+  document.getElementById('btn-materials').setAttribute('aria-expanded', String(materialsOpen));
+  const open = mobile && (document.getElementById('materials-panel').classList.contains('is-open') || document.getElementById('quest-panel').classList.contains('is-open'));
+  const backdrop = document.getElementById('drawer-backdrop');
+  backdrop.classList.toggle('is-visible', open);
+  backdrop.setAttribute('aria-hidden', String(!open));
+}
+
+function syncSettingsControls() {
+  document.getElementById('setting-soft-textures').checked = preferences.softTextures;
+  document.getElementById('setting-soft-physics').checked = preferences.softPhysics;
+  document.getElementById('setting-reduced-motion').checked = preferences.reducedMotion;
+  document.getElementById('setting-glow').value = Math.round(preferences.glow * 100);
+  document.getElementById('setting-glow-value').textContent = `${Math.round(preferences.glow * 100)}%`;
+  document.body.classList.toggle('reduced-motion', preferences.reducedMotion);
+}
+function changeSetting(input) {
+  const name = input.dataset.setting;
+  const value = name === 'glow' ? Number(input.value) / 100 : input.checked;
+  updatePreference(name, value);
+  syncSettingsControls();
+}
+
 // ---------- Модальные окна ----------
 function openShop() {
   const grid = document.getElementById('shop-items');
@@ -474,6 +555,16 @@ document.getElementById('brush-slider').addEventListener('input', (e) => {
 
 // Один делегированный обработчик обслуживает статическую и динамически создаваемую разметку.
 const clickActions = {
+  'open-menu': () => openMenu(),
+  'close-menu': () => closeMenu(),
+  'toggle-materials': () => toggleMaterials(),
+  'toggle-quests': () => toggleQuests(),
+  'close-drawers': () => closeDrawers(),
+  'menu-open-story': () => { closeMenu(); openStory(); },
+  'menu-open-shop': () => { closeMenu(); openShop(); },
+  'menu-open-codex': () => { closeMenu(); openCodex(); },
+  'menu-open-journal': () => { closeMenu(); openJournal(); },
+  'menu-open-achievements': () => { closeMenu(); openAch(); },
   'open-story': () => openStory(),
   'open-shop': () => openShop(),
   'open-codex': () => openCodex(),
@@ -519,7 +610,13 @@ document.addEventListener('click', (event) => {
 
 document.addEventListener('input', (event) => {
   if (event.target.dataset.inputAction === 'filter-elements') filterElements();
+  if (event.target.dataset.setting === 'glow') changeSetting(event.target);
 });
+document.addEventListener('change', (event) => {
+  if (event.target.dataset.setting && event.target.dataset.setting !== 'glow') changeSetting(event.target);
+});
+window.addEventListener('resize', updateDrawerBackdrop);
+updateDrawerBackdrop();
 
 // Связываем модули через явный контейнер зависимостей.
 Object.assign(app, {
@@ -544,6 +641,10 @@ Object.assign(app, {
 });
 app.renderOverlay = drawBlueprintOverlay;
 
+// Настройки отделены от игрового сохранения и переживают сброс прогресса.
+loadPreferences();
+syncSettingsControls();
+
 // Дополнительные контракты добавляются до загрузки сохранения,
 // чтобы их прогресс тоже восстановился.
 initContentExtras();
@@ -552,7 +653,7 @@ loadGame();
 systemsLoad(saveState.pendingSys);
 setLastRank(getRank().idx);
 
-document.getElementById('btn-sound').innerText = `🔊 Звук: ${sfx.enabled ? 'ВКЛ' : 'ВЫКЛ'}`;
+document.getElementById('menu-sound-btn').innerText = `🔊 Звук: ${sfx.enabled ? 'ВКЛ' : 'ВЫКЛ'}`;
 renderPalette();
 populateInjectors();
 evaluateQuests();
