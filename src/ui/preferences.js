@@ -1,29 +1,49 @@
-// Настройки интерфейса и визуального восприятия.
-const STORAGE_KEY = 'axioma_preferences_v1';
+// Визуальные настройки игры. Хранятся отдельно от игрового сохранения.
+const STORAGE_KEY = 'axioma_preferences_v2';
+const LEGACY_STORAGE_KEY = 'axioma_preferences_v1';
 
 export const preferences = {
-  softTextures: true,
-  softPhysics: true,
+  // 75% оставляет небольшие чёткие промежутки между соседними пикселями.
+  particleSize: 75,
+  mutedPalette: false,
   reducedMotion: false,
-  glow: 0.35
+  glow: 18
 };
 
 export function loadPreferences() {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-    if (typeof saved.softTextures === 'boolean') preferences.softTextures = saved.softTextures;
-    if (typeof saved.softPhysics === 'boolean') preferences.softPhysics = saved.softPhysics;
-    if (typeof saved.reducedMotion === 'boolean') preferences.reducedMotion = saved.reducedMotion;
-    if (Number.isFinite(saved.glow)) preferences.glow = Math.max(0, Math.min(0.7, saved.glow));
+    const savedText = localStorage.getItem(STORAGE_KEY);
+    if (savedText) {
+      const saved = JSON.parse(savedText);
+      if (Number.isFinite(saved.particleSize)) preferences.particleSize = normalizeParticleSize(saved.particleSize);
+      if (typeof saved.mutedPalette === 'boolean') preferences.mutedPalette = saved.mutedPalette;
+      if (typeof saved.reducedMotion === 'boolean') preferences.reducedMotion = saved.reducedMotion;
+      if (Number.isFinite(saved.glow)) preferences.glow = clamp(saved.glow, 0, 100);
+    } else {
+      // Сохраняем настройку доступности, но не переносим прежнее размытие/снижение
+      // насыщенности: в старой версии они давали нежелательный эффект «мыла».
+      const legacy = JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY) || '{}');
+      if (typeof legacy.reducedMotion === 'boolean') preferences.reducedMotion = legacy.reducedMotion;
+    }
   } catch {
     // При недоступном или повреждённом хранилище используются настройки по умолчанию.
   }
   return preferences;
 }
 
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, Math.round(Number(value))));
+}
+
+function normalizeParticleSize(value) {
+  const size = clamp(value, 50, 100);
+  return size < 63 ? 50 : size < 88 ? 75 : 100;
+}
+
 export function updatePreference(name, value) {
   if (!Object.prototype.hasOwnProperty.call(preferences, name)) return;
-  if (name === 'glow') value = Math.max(0, Math.min(0.7, Number(value) || 0));
+  if (name === 'particleSize') value = normalizeParticleSize(value);
+  else if (name === 'glow') value = clamp(value, 0, 100);
   else value = Boolean(value);
   preferences[name] = value;
   try {

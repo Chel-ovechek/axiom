@@ -699,3 +699,6 @@ body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::aft
   .range-value { width: 100%; }
   .range-value input { flex: 1; width: auto; }
 }
+
+/* Чёткие границы частиц: увеличенный backing canvas не должен размываться браузером. */
+#sim-canvas { image-rendering: pixelated; }

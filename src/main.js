@@ -81,7 +81,7 @@ const STEP_MS = 1000 / 60;
 function tick() {
   if (simSpeed > 0) {
     // Дробный накопитель позволяет задавать спокойный темп без изменения правил реакций.
-    simStepCarry += simSpeed * (preferences.softPhysics ? 0.82 : 1);
+    simStepCarry += simSpeed;
     while (simStepCarry >= 1) {
       const y = physics.gravityReversed ? H - 5 : 4;
       if (injectorA) { const v = Number(document.getElementById('injector-a-select').value); if (v) { physics.set(45, y, v); physics.set(46, y, v); } }
@@ -470,17 +470,17 @@ function updateDrawerBackdrop() {
 }
 
 function syncSettingsControls() {
-  document.getElementById('setting-soft-textures').checked = preferences.softTextures;
-  document.getElementById('setting-soft-physics').checked = preferences.softPhysics;
+  document.getElementById('setting-particle-size').value = preferences.particleSize;
+  document.getElementById('setting-particle-size-value').textContent = `${preferences.particleSize}%`;
+  document.getElementById('setting-muted-palette').checked = preferences.mutedPalette;
   document.getElementById('setting-reduced-motion').checked = preferences.reducedMotion;
-  document.getElementById('setting-glow').value = Math.round(preferences.glow * 100);
-  document.getElementById('setting-glow-value').textContent = `${Math.round(preferences.glow * 100)}%`;
+  document.getElementById('setting-glow').value = preferences.glow;
+  document.getElementById('setting-glow-value').textContent = `${preferences.glow}%`;
   document.body.classList.toggle('reduced-motion', preferences.reducedMotion);
 }
 function changeSetting(input) {
   const name = input.dataset.setting;
-  const value = name === 'glow' ? Number(input.value) / 100 : input.checked;
-  updatePreference(name, value);
+  updatePreference(name, input.type === 'range' ? Number(input.value) : input.checked);
   syncSettingsControls();
 }
 
@@ -610,10 +610,10 @@ document.addEventListener('click', (event) => {
 
 document.addEventListener('input', (event) => {
   if (event.target.dataset.inputAction === 'filter-elements') filterElements();
-  if (event.target.dataset.setting === 'glow') changeSetting(event.target);
+  if (event.target.dataset.setting && event.target.type === 'range') changeSetting(event.target);
 });
 document.addEventListener('change', (event) => {
-  if (event.target.dataset.setting && event.target.dataset.setting !== 'glow') changeSetting(event.target);
+  if (event.target.dataset.setting && event.target.type === 'checkbox') changeSetting(event.target);
 });
 window.addEventListener('resize', updateDrawerBackdrop);
 updateDrawerBackdrop();

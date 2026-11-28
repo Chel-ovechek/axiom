@@ -190,25 +190,25 @@
 
       <section class="menu-section settings-section">
         <div class="settings-heading">
-          <div><h3>Настройки</h3><p>Визуальные эффекты и темп симуляции</p></div>
+          <div><h3>Настройки</h3><p>Плотность частиц, цвета и световые эффекты</p></div>
           <span class="settings-saved" id="settings-saved">Автосохранение</span>
         </div>
         <div class="settings-list">
-          <label class="setting-row" for="setting-soft-textures">
-            <span><b>Мягкие текстуры</b><small>Снижает контраст и резкость цветов частиц</small></span>
-            <input type="checkbox" id="setting-soft-textures" data-setting="softTextures" checked>
+          <label class="setting-range" for="setting-particle-size">
+            <span><b>Размер частиц</b><small>Уменьшите, чтобы добавить воздуха между частицами</small></span>
+            <span class="range-value"><output id="setting-particle-size-value">75%</output><input type="range" id="setting-particle-size" min="50" max="100" step="25" value="75" data-setting="particleSize"></span>
           </label>
-          <label class="setting-row" for="setting-soft-physics">
-            <span><b>Спокойный темп</b><small>Частицы и реакции обновляются чуть реже</small></span>
-            <input type="checkbox" id="setting-soft-physics" data-setting="softPhysics" checked>
+          <label class="setting-row" for="setting-muted-palette">
+            <span><b>Спокойная палитра</b><small>Заметно приглушает насыщенность, не размывая края</small></span>
+            <input type="checkbox" id="setting-muted-palette" data-setting="mutedPalette">
           </label>
           <label class="setting-row" for="setting-reduced-motion">
-            <span><b>Уменьшить анимацию</b><small>Ослабляет пульсацию и мерцание эффектов</small></span>
+            <span><b>Меньше анимации</b><small>Отключает мерцание, пульсацию и мигание частиц</small></span>
             <input type="checkbox" id="setting-reduced-motion" data-setting="reducedMotion">
           </label>
           <label class="setting-range" for="setting-glow">
-            <span><b>Свечение</b><small>Интенсивность светящихся частиц</small></span>
-            <span class="range-value"><output id="setting-glow-value">34%</output><input type="range" id="setting-glow" min="0" max="70" step="5" value="35" data-setting="glow"></span>
+            <span><b>Свечение</b><small>Меняет яркость ореола, не затрагивая резкость частиц</small></span>
+            <span class="range-value"><output id="setting-glow-value">18%</output><input type="range" id="setting-glow" min="0" max="100" step="5" value="18" data-setting="glow"></span>
           </label>
         </div>
       </section>
